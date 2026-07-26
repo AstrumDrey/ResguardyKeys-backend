@@ -29,6 +29,7 @@ app.use(
       "http://localhost:8081",
       "http://localhost:3000",
       "http://127.0.0.1:8081",
+      "https://resguardy-keys-frontend.vercel.app/",
     ],
     credentials: true,
   }),
