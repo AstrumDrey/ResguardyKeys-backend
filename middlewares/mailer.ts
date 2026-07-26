@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 
 
 
-export const emailVerificator = async (UserEmail: string, token: string) => {
+export const sendVerificationEmail = async (UserEmail: string, token: string) => {
 
     const mailer = nodemailer.createTransport({
         service: "gmail",
@@ -37,7 +37,7 @@ export const emailVerificator = async (UserEmail: string, token: string) => {
         console.error('Error al enviar el correo electrónico: ', error);
     }
 }
-export const changePINVerificator = async (UserEmail: string, token: string) => {
+export const sendPinChangeLink = async (UserEmail: string, token: string) => {
 
     const mailer = nodemailer.createTransport({
         service: "gmail",
@@ -73,7 +73,7 @@ export const changePINVerificator = async (UserEmail: string, token: string) => 
     }
 
 }
-export const changePINVerificatorCode = async (email: string, token: string) => {
+export const sendPinChangeCode = async (email: string, token: string) => {
   try {
 
     const mailer = nodemailer.createTransport({
@@ -108,7 +108,7 @@ export const changePINVerificatorCode = async (email: string, token: string) => 
     throw error;
   }
 };
-export const OTPVerificatorCode = async (email: string, token: string) => {
+export const sendOtpCode = async (email: string, token: string) => {
   try {
 
     const mailer = nodemailer.createTransport({
@@ -143,7 +143,7 @@ export const OTPVerificatorCode = async (email: string, token: string) => {
     throw error;
   }
 };
-export const emailChangeVerificator = async (currentEmail: string, token: string, newEmail: string) => {
+export const sendEmailChangeLink = async (currentEmail: string, token: string, newEmail: string) => {
     const mailer = nodemailer.createTransport({
         service: "gmail",
         auth: {

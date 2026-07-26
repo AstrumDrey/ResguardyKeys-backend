@@ -1,93 +1,132 @@
-# Resguardy
+# ResguardYKeys — Backend API
 
+![Node](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript)
+![Express](https://img.shields.io/badge/Express-5.2-000000?logo=express)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb)
+![Docker](https://img.shields.io/badge/Docker-Multi--stage-2496ED?logo=docker)
+![License](https://img.shields.io/badge/License-ISC-blue)
 
+## Descripción
 
-## Getting started
+API REST para un gestor de contraseñas seguro. Autenticación mediante PIN numérico + OTP por correo electrónico como segundo factor. Las contraseñas almacenadas se cifran con AES-256-GCM antes de persistir en MongoDB.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Stack Tecnológico
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| Tecnología         | Versión | Propósito                 |
+| ------------------ | ------- | ------------------------- |
+| Node.js            | >=20    | Runtime                   |
+| TypeScript         | ^7.0.2  | Lenguaje                  |
+| Express            | ^5.2.1  | Framework web             |
+| Mongoose           | ^9.8.0  | ODM para MongoDB          |
+| jsonwebtoken       | ^9.0.3  | Tokens JWT                |
+| bcrypt             | ^6.0.0  | Hashing de PIN            |
+| crypto (nativo)    | —       | Cifrado AES-256-GCM       |
+| nodemailer         | ^9.0.3  | Envío de correos SMTP     |
+| helmet             | ^8.3.0  | Seguridad en headers HTTP |
+| express-rate-limit | ^7.5.0  | Límite de peticiones      |
 
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Estructura del Proyecto
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/astrumdeus239-group/Resguardy.git
-git branch -M main
-git push -uf origin main
+Backend/
+├── server.ts                # Entry point — configura Express, middlewares globales, conexión a MongoDB
+├── database.ts              # Conexión a MongoDB Atlas mediante Mongoose (timeout 10s)
+├── api/
+│   ├── routes/rutas_api.ts  # Definición de rutas (26 endpoints) con middlewares y rate limiters
+│   └── api_functions.ts     # Lógica de negocio — handlers de cada endpoint
+├── middlewares/
+│   ├── middleware.ts         # Auth middleware: verifica JWT Bearer token, inyecta userId en request
+│   ├── mailer.ts            # 5 funciones de envío de email (verificación, OTP, cambio PIN/email)
+│   └── rateLimiter.ts       # 4 rate limiters: auth, register, OTP, general
+├── models_mongoDB/
+│   ├── UserModel.ts         # Schema Usuario: email, PIN (bcrypt hasheado), lockout, refresh token
+│   ├── PasswordModel.ts     # Schema Contraseña: cifrado AES-256-GCM automático en pre-save
+│   └── OTPModel.ts          # Schema OTP: código (bcrypt hasheado), expiración, userId
+├── Dockerfile               # Build multi-etapa con node:24-slim
+├── tsconfig.json            # target ES2024, CommonJS, strict mode
+└── package.json
 ```
 
-## Integrate with your tools
+## API Endpoints
 
-- [ ] [Set up project integrations](https://gitlab.com/astrumdeus239-group/Resguardy/-/settings/integrations)
+### Autenticación
 
-## Collaborate with your team
+| Método | Ruta                           | Auth | Rate Limit      | Descripción                                |
+| ------ | ------------------------------ | ---- | --------------- | ------------------------------------------ |
+| POST   | `/api/register`                | No   | Register (20/h) | Registrar nuevo usuario                    |
+| POST   | `/api/login`                   | No   | Auth (20/15min) | Login con email + PIN, envía OTP           |
+| POST   | `/api/verify-otp`              | No   | OTP (20/15min)  | Verificar OTP post-login, devuelve JWT     |
+| POST   | `/api/resend-login-otp`        | No   | OTP             | Reenviar OTP de login                      |
+| POST   | `/api/refresh-token`           | No   | General         | Refrescar JWT mediante refresh token       |
+| POST   | `/api/send-verification-email` | No   | General         | Reenviar email de verificación de registro |
+| POST   | `/api/verify-email/:token`     | No   | —               | Verificar email mediante token (POST)      |
+| GET    | `/api/verify-email/:token`     | No   | —               | Verificar email mediante token (GET)       |
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Gestión de Contraseñas (requieren JWT)
 
-## Test and Deploy
+| Método | Ruta                  | Auth | Rate Limit | Descripción                               |
+| ------ | --------------------- | ---- | ---------- | ----------------------------------------- |
+| POST   | `/api/createPassword` | JWT  | General    | Crear nueva entrada de contraseña         |
+| GET    | `/api/getPasswords`   | JWT  | General    | Obtener todas las contraseñas del usuario |
+| DELETE | `/api/passwords/:id`  | JWT  | General    | Eliminar una contraseña                   |
+| PUT    | `/api/passwords/:id`  | JWT  | General    | Actualizar una contraseña                 |
 
-Use the built-in continuous integration in GitLab.
+### Gestión de Perfil (requieren JWT)
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+| Método | Ruta                             | Auth | Rate Limit      | Descripción                              |
+| ------ | -------------------------------- | ---- | --------------- | ---------------------------------------- |
+| POST   | `/api/request-pin-change`        | JWT  | Auth (20/15min) | Solicitar cambio de PIN                  |
+| GET    | `/api/checkPinStatus`            | JWT  | —               | Verificar si puede cambiar el PIN        |
+| PATCH  | `/api/change-pin`                | JWT  | —               | Cambiar el PIN                           |
+| POST   | `/api/request-email-change`      | JWT  | Auth            | Solicitar cambio de email                |
+| GET    | `/api/check-email-status`        | JWT  | —               | Verificar estado del cambio de email     |
+| POST   | `/api/resend-email-verification` | JWT  | —               | Reenviar verificación de cambio de email |
+| PATCH  | `/api/change-username`           | JWT  | —               | Cambiar nombre de usuario                |
+| POST   | `/api/verify-otpAuth`            | JWT  | OTP             | Verificar OTP estando autenticado        |
 
-***
+### Recuperación (sin auth)
 
-# Editing this README
+| Método | Ruta                              | Auth | Rate Limit | Descripción                                 |
+| ------ | --------------------------------- | ---- | ---------- | ------------------------------------------- |
+| POST   | `/api/request-pin-forgotten`      | No   | Auth       | Solicitar cambio de PIN olvidado            |
+| PATCH  | `/api/change-pin-public`          | No   | OTP        | Cambiar PIN mediante código de recuperación |
+| GET    | `/api/verify-pin-change/:token`   | No   | —          | Verificar cambio de PIN por enlace          |
+| POST   | `/api/verify-recovery-code`       | No   | OTP        | Verificar código de recuperación            |
+| GET    | `/api/verify-email-change/:token` | No   | —          | Verificar cambio de email por enlace        |
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Diagrama de Flujo: Autenticación
 
-## Suggestions for a good README
+```mermaid
+flowchart TD
+    A[Registro: email + PIN] --> B[Email de verificación enviado]
+    B --> C[Usuario verifica email mediante enlace]
+    C --> D[Login: email + PIN]
+    D -- PIN inválido --> E[¿5 intentos fallidos?]
+    E -- No --> D
+    E -- Sí --> F[Cuenta bloqueada 1 hora]
+    D -- PIN válido --> G[OTP de 6 dígitos enviado al email]
+    G --> H[Usuario ingresa OTP]
+    H -- OTP válido --> I[JWT + Refresh Token]
+    H -- OTP expirado/inválido --> G
+    I --> J[Sesión iniciada]
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+    J --> K[Acceso a endpoints protegidos]
+    K -- Token expirado --> L[Refresh Token]
+    L -- Válido --> M[Nuevo JWT + Refresh Token rotado]
+    L -- Inválido --> N[Cerrar sesión]
+    M --> K
+```
 
-## Name
-Choose a self-explaining name for your project.
+## Seguridad
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- **PIN:** hasheado con bcrypt, no se almacena en texto plano
+- **Validación de PIN:** mínimo 6 dígitos, prohibidos secuencias y dígitos repetidos
+- **Contraseñas almacenadas:** cifradas con AES-256-GCM
+- **JWT:** expiración de 1 hora, renovación mediante refresh token con rotación
+- **Refresh token:** hasheado con bcrypt, rotación en cada uso
+- **OTP:** códigos de 6 dígitos, expiración en 5 minutos
+- **Rate limiting:** 4 configuraciones independientes (auth, register, OTP, general)
+- **Headers HTTP:** Helmet con CSP personalizada
+- **Bloqueo de cuenta:** tras 5 intentos fallidos de inicio de sesión
+- **Límite de payload:** 10KB en body JSON

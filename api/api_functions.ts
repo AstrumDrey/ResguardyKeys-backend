@@ -4,10 +4,10 @@ import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import {
-    changePINVerificatorCode,
-    emailChangeVerificator,
-    emailVerificator,
-    OTPVerificatorCode,
+    sendPinChangeCode,
+    sendEmailChangeLink,
+    sendVerificationEmail as sendMailVerificationEmail,
+    sendOtpCode,
     sendEmailChangeConfirmation,
 } from "../middlewares/mailer";
 import OTPModel from "../models_mongoDB/OTPModel";
@@ -106,7 +106,7 @@ export const requestPinChangePublic = async (req: Request, res: Response) => {
       expiresTime: expiration,
     });
 
-    await changePINVerificatorCode(user.email, token);
+    await sendPinChangeCode(user.email, token);
 
     res.status(200).json({
       message: "Si el usuario o correo existe, recibirás un correo con instrucciones.",
@@ -283,7 +283,7 @@ export const requestPinChange = async (req: CustomRequest, res: Response) => {
     }
 
     await otpEntry.save();
-    await changePINVerificatorCode(user.email, otpCode);
+    await sendPinChangeCode(user.email, otpCode);
 
     res.status(200).json({
       message: "Se ha enviado un código de verificación a tu correo",
@@ -512,7 +512,7 @@ export const checkPinStatus = async (req: CustomRequest, res: Response) => {
   }
 };
 
-export const ChangeUsername = async (req: CustomRequest, res: Response) => {
+export const changeUsername = async (req: CustomRequest, res: Response) => {
   const { currentUsername, newUsername } = req.body;
 
   if (!currentUsername || !newUsername) {
@@ -628,7 +628,7 @@ export const getPasswords = async (req: CustomRequest, res: Response) => {
   }
 };
 
-export const deletePasswords = async (req: CustomRequest, res: Response) => {
+export const deletePassword = async (req: CustomRequest, res: Response) => {
   const { id } = req.params;
   const userId = req.userId;
 
@@ -661,7 +661,7 @@ export const deletePasswords = async (req: CustomRequest, res: Response) => {
   }
 };
 
-export const updateData = async (req: CustomRequest, res: Response) => {
+export const updatePassword = async (req: CustomRequest, res: Response) => {
   const { id } = req.params;
   const { service, email, password, category } = req.body;
   const userId = req.userId;
@@ -724,7 +724,7 @@ export const sendVerificationEmail = async (req: Request, res: Response) => {
     user.emailVerificationToken = token;
     await user.save();
 
-    await emailVerificator(user.email, token);
+    await sendMailVerificationEmail(user.email, token);
 
     res.status(200).json({ message: "Correo de verificación enviado correctamente." });
   } catch (error) {
@@ -860,7 +860,7 @@ export const registerUser = async (req: Request, res: Response) => {
     await newUser.save();
 
     try {
-      await emailVerificator(email, verificationToken);
+      await sendMailVerificationEmail(email, verificationToken);
     } catch (err) {
       console.error("Error al enviar email de verificación:", err);
       await UserModel.findByIdAndDelete(newUser._id);
@@ -958,7 +958,7 @@ export const loginUser = async (req: CustomRequest, res: Response) => {
     const expiresTime = new Date(Date.now() + 5 * 60 * 1000);
 
     try {
-      await OTPVerificatorCode(user.email, otpCode);
+      await sendOtpCode(user.email, otpCode);
     } catch (error) {
       console.error("Error al enviar OTP:", error);
       res.status(500).json({ message: "Error al enviar el OTP. Intenta de nuevo." });
@@ -980,7 +980,7 @@ export const loginUser = async (req: CustomRequest, res: Response) => {
   }
 };
 
-export const verifyOTP = async (req: CustomRequest, res: Response) => {
+export const verifyOtp = async (req: CustomRequest, res: Response) => {
   const { otp, userId } = req.body;
 
   try {
@@ -1025,7 +1025,7 @@ export const verifyOTP = async (req: CustomRequest, res: Response) => {
   }
 };
 
-export const verifyOTP_with_AUTH = async (
+export const verifyOtpAuth = async (
   req: CustomRequest,
   res: Response,
 ) => {
@@ -1107,7 +1107,7 @@ export const resendLoginOtp = async (req: Request, res: Response) => {
       expiresTime,
     });
 
-    await OTPVerificatorCode(user.email, otpCode);
+    await sendOtpCode(user.email, otpCode);
 
     res.status(200).json({ message: "OTP reenviado correctamente" });
     return;
@@ -1118,7 +1118,7 @@ export const resendLoginOtp = async (req: Request, res: Response) => {
   }
 };
 
-export const RequestchangeEmail = async (req: CustomRequest, res: Response) => {
+export const requestChangeEmail = async (req: CustomRequest, res: Response) => {
   const { currentEmail, newEmail } = req.body;
 
   if (!currentEmail || !newEmail) {
@@ -1169,7 +1169,7 @@ export const RequestchangeEmail = async (req: CustomRequest, res: Response) => {
     user.emailVerificationToken = emailChangeToken;
     await user.save();
 
-    await emailChangeVerificator(user.email, emailChangeToken, newEmail);
+    await sendEmailChangeLink(user.email, emailChangeToken, newEmail);
 
     res.status(200).json({
       message: `Se ha enviado un enlace de verificación a: ${user.email}`,
@@ -1471,7 +1471,7 @@ export const resendEmailVerification = async (
     user.emailVerificationToken = emailChangeToken;
     await user.save();
 
-    await emailVerificator(user.email, emailChangeToken);
+    await sendMailVerificationEmail(user.email, emailChangeToken);
 
     res.status(200).json({
       message: `Se ha reenviado el enlace de verificación a: ${user.email}`,
