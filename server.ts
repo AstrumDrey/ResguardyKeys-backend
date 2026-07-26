@@ -1,43 +1,57 @@
-import dotenv from 'dotenv';
-dotenv.config({ path: './.env' });
+import dotenv from "dotenv";
+dotenv.config({ path: "./.env" });
 
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import router from './api/routes/rutas_api';
-import connectionDB from './database';
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import router from "./api/routes/rutas_api";
+import connectionDB from "./database";
 
 const app = express();
 
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:"],
-      fontSrc: ["'self'"],
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:"],
+        fontSrc: ["'self'"],
+      },
     },
+  }),
+);
+app.use(express.json({ limit: "10kb" }));
+app.use(
+  cors({
+    origin: [
+      "http://localhost:8081",
+      "http://localhost:3000",
+      "http://127.0.0.1:8081",
+    ],
+    credentials: true,
+  }),
+);
+app.use("/api", router);
+
+app.use(
+  (
+    err: Error,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    console.error("Error no controlado:", err);
+    res.status(500).json({ message: "Error interno del servidor" });
   },
-}));
-app.use(express.json({ limit: '10kb' }));
-app.use(cors({
-  origin: ['http://localhost:8081', 'http://localhost:3000', 'http://127.0.0.1:8081'],
-  credentials: true,
-}));
-app.use('/api', router);
+);
 
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Error no controlado:', err);
-  res.status(500).json({ message: 'Error interno del servidor' });
-});
-
-const PORT = parseInt(process.env.PORT || '3000', 10);
-const HOST = process.env.HOST || '127.0.0.1';
+const PORT = parseInt(process.env.PORT || "3000", 10);
 
 const startServer = async () => {
   await connectionDB();
-  app.listen(PORT, HOST, () => {
+  app.listen(PORT, "0.0.0.0", () => {
     console.log(`Backend funcionando correctamente en puerto ${PORT}`);
   });
 };
