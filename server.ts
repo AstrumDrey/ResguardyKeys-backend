@@ -12,6 +12,18 @@ const app = express();
 app.set("trust proxy", 1);
 
 app.use(
+  cors({
+    origin: [
+      "http://localhost:8081",
+      "http://localhost:3000",
+      "http://127.0.0.1:8081",
+      "https://resguardy-keys-frontend.vercel.app",
+    ],
+    credentials: true,
+  }),
+);
+
+app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
@@ -25,17 +37,6 @@ app.use(
   }),
 );
 app.use(express.json({ limit: "10kb" }));
-app.use(
-  cors({
-    origin: [
-      "http://localhost:8081",
-      "http://localhost:3000",
-      "http://127.0.0.1:8081",
-      "https://resguardy-keys-frontend.vercel.app",
-    ],
-    credentials: true,
-  }),
-);
 app.use("/api", router);
 
 app.use(
