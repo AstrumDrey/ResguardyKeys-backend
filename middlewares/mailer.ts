@@ -6,9 +6,9 @@ export const sendVerificationEmail = async (
 ) => {
   const mailer = nodemailer.createTransport({
     service: "gmail",
-    port: 465,
-    secure: true,
-    requireTLS: true,
+    port: 587,
+    secure: false,
+    family: 4,
     auth: {
       user: process.env.USER_GMAIL,
       pass: process.env.PASS_APP_GMAIL,
