@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config({ path: "./.env" });
 
-import cors from "cors";
+import cors, { CorsOptions } from "cors";
 import express from "express";
 import helmet from "helmet";
 import router from "./api/routes/rutas_api";
@@ -11,18 +11,27 @@ const app = express();
 
 app.set("trust proxy", 1);
 
-app.use(
-  cors({
-    origin: [
-      "http://localhost:8081",
-      "http://localhost:3000",
-      "http://127.0.0.1:8081",
-      "https://resguardy-keys-frontend.vercel.app",
-    ],
-    credentials: true,
-  }),
-);
+const allowedOrigins = [
+  "http://localhost:3000",
+  "http://localhost:8081",
+  "http://127.0.0.1:8081",
+  "https://resguardy-keys-frontend.vercel.app",
+];
 
+const corsOptions: CorsOptions = {
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.includes(origin) || origin.endsWith(".vercel.app")) {
+      return callback(null, true);
+    }
+
+    callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
 app.use(
   helmet({
     contentSecurityPolicy: {
