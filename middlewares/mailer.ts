@@ -1,14 +1,13 @@
-import nodemailer from "nodemailer";
+import * as nodemailer from "nodemailer";
 
 export const sendVerificationEmail = async (
   UserEmail: string,
   token: string,
 ) => {
   const mailer = nodemailer.createTransport({
-    service: "gmail",
+    host: "smtp.gmail.com",
     port: 587,
     secure: false,
-    family: 4,
     auth: {
       user: process.env.USER_GMAIL,
       pass: process.env.PASS_APP_GMAIL,
