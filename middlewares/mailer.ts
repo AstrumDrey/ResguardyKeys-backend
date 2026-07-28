@@ -1,9 +1,8 @@
 // import * as nodemailer from "nodemailer";
-import { BrevoClient } from "@getbrevo/brevo";
-
-const client = new BrevoClient({
-    apiKey: process.env.BREVO_API_KEY!,
-});
+// import { BrevoClient } from "@getbrevo/brevo";
+// const client = new BrevoClient({ apiKey: process.env.BREVO_API_KEY! });
+import { Resend } from "resend";
+const resend = new Resend(process.env.RESEND_API_KEY!);
 
 export const sendVerificationEmail = async (
   UserEmail: string,
@@ -40,11 +39,11 @@ export const sendVerificationEmail = async (
   //           </div>
   //           `,
   // };
-  const sendSmtpEmail = {
-    sender: { name: process.env.BREVO_FROM_NAME!, email: process.env.BREVO_FROM_EMAIL! },
-    to: [{ email: UserEmail }],
+  const { error } = await resend.emails.send({
+    from: "ResguardYKeys <onboarding@resend.dev>",
+    to: [UserEmail],
     subject: "Verificación de registro",
-    htmlContent: `
+    html: `
             <div style="font-family: Arial, sans-serif; line-height: 1.6;">
                 <h2>¡Gracias por registrarte!</h2>
                 <p>Haz clic en el siguiente enlace para verificar tu cuenta:</p>
@@ -57,14 +56,12 @@ export const sendVerificationEmail = async (
                 <p>Si no fuiste tú quien creó esta cuenta, puedes ignorar este mensaje.</p>
             </div>
             `,
-  };
-  try {
-    await client.transactionalEmails.sendTransacEmail(sendSmtpEmail);
-    // await mailer.sendMail(Options_mail);
-    console.log("Correo electrónico enviado con éxito a: ", UserEmail);
-  } catch (error) {
+  });
+  if (error) {
     console.error("Error al enviar el correo electrónico: ", error);
+    return;
   }
+  console.log("Correo electrónico enviado con éxito a: ", UserEmail);
 };
 export const sendPinChangeLink = async (UserEmail: string, token: string) => {
   // const mailer = nodemailer.createTransport({
@@ -93,11 +90,11 @@ export const sendPinChangeLink = async (UserEmail: string, token: string) => {
   //           `,
   // };
   const verificationLink = `${process.env.API_URL}/api/verify-pin-change/${token}`;
-  const sendSmtpEmail = {
-    sender: { name: process.env.BREVO_FROM_NAME!, email: process.env.BREVO_FROM_EMAIL! },
-    to: [{ email: UserEmail }],
+  const { error } = await resend.emails.send({
+    from: "ResguardYKeys <onboarding@resend.dev>",
+    to: [UserEmail],
     subject: "Verificación de cambio de PIN",
-    htmlContent: `
+    html: `
             <div style="font-family: Arial, sans-serif; line-height: 1.6;">
                 <h2>Aviso de cambio de PIN</h2>
                 <p>Haz clic en el siguiente enlace para verificar tu cambio de PIN:</p>
@@ -110,15 +107,12 @@ export const sendPinChangeLink = async (UserEmail: string, token: string) => {
                 <p>Si no fuiste tú quien creó esta cuenta, puedes ignorar este mensaje.</p>
             </div>
             `,
-  };
-
-  try {
-    await client.transactionalEmails.sendTransacEmail(sendSmtpEmail);
-    // await mailer.sendMail(Options_mail);
-    console.log("Correo electrónico enviado con éxito a: ", UserEmail);
-  } catch (error) {
+  });
+  if (error) {
     console.error("Error al enviar el correo electrónico: ", error);
+    return;
   }
+  console.log("Correo electrónico enviado con éxito a: ", UserEmail);
 };
 export const sendPinChangeCode = async (email: string, token: string) => {
   try {
@@ -148,11 +142,11 @@ export const sendPinChangeCode = async (email: string, token: string) => {
     //     </div>
     //   `,
     // };
-    const sendSmtpEmail = {
-      sender: { name: process.env.BREVO_FROM_NAME!, email: process.env.BREVO_FROM_EMAIL! },
-      to: [{ email }],
+    const { error } = await resend.emails.send({
+      from: "ResguardYKeys <onboarding@resend.dev>",
+      to: [email],
       subject: "Código para cambiar tu PIN",
-      htmlContent: `
+      html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #1DB954;">Cambio de PIN</h2>
           <p>Hemos recibido una solicitud para cambiar el PIN de tu cuenta.</p>
@@ -166,17 +160,18 @@ export const sendPinChangeCode = async (email: string, token: string) => {
           <p style="font-size: 12px; color: #777;">Este es un mensaje automático, por favor no respondas a este correo.</p>
         </div>
       `,
-    };
-    await client.transactionalEmails.sendTransacEmail(sendSmtpEmail);
-    // await mailer.sendMail(mailOptions);
+    });
+    if (error) {
+      console.error("Error al enviar correo de verificación:", error);
+      throw error;
+    }
   } catch (error) {
     console.error("Error al enviar correo de verificación:", error);
     throw error;
   }
 };
 export const sendOtpCode = async (email: string, token: string) => {
-  try {
-    // const mailer = nodemailer.createTransport({
+  // const mailer = nodemailer.createTransport({
     //   service: "gmail",
     //   auth: {
     //     user: process.env.USER_GMAIL,
@@ -202,11 +197,11 @@ export const sendOtpCode = async (email: string, token: string) => {
     //     </div>
     //   `,
     // };
-    const sendSmtpEmail = {
-      sender: { name: process.env.BREVO_FROM_NAME!, email: process.env.BREVO_FROM_EMAIL! },
-      to: [{ email }],
+    const { error } = await resend.emails.send({
+      from: "ResguardYKeys <onboarding@resend.dev>",
+      to: [email],
       subject: "Código de acceso a ResguardYKeys",
-      htmlContent: `
+      html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #1DB954;">Código de acceso</h2>
           <p>Te notificamos del acceso a ResguardYKeys, si ha sido usted siga leyendo.</p>
@@ -220,13 +215,11 @@ export const sendOtpCode = async (email: string, token: string) => {
           <p style="font-size: 12px; color: #777;">Este es un mensaje automático, por favor no respondas a este correo.</p>
         </div>
       `,
-    };
-    await client.transactionalEmails.sendTransacEmail(sendSmtpEmail);
-    // await mailer.sendMail(mailOptions);
-  } catch (error) {
-    console.error("Error al enviar correo de verificación:", error);
-    throw error;
-  }
+    });
+    if (error) {
+      console.error("Error al enviar correo de verificación:", error);
+      throw error;
+    }
 };
 export const sendEmailChangeLink = async (
   currentEmail: string,
@@ -269,11 +262,11 @@ export const sendEmailChangeLink = async (
   //       </div>
   //       `,
   // };
-  const sendSmtpEmail = {
-    sender: { name: process.env.BREVO_FROM_NAME!, email: process.env.BREVO_FROM_EMAIL! },
-    to: [{ email: currentEmail }],
+  const { error } = await resend.emails.send({
+    from: "ResguardYKeys <onboarding@resend.dev>",
+    to: [currentEmail],
     subject: "Confirmación de cambio de email",
-    htmlContent: `
+    html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
             <h2 style="color: #1DB954;">Confirmar cambio de email</h2>
             <p>Hemos recibido una solicitud para cambiar el email asociado a tu cuenta de <strong>${currentEmail}</strong> a <strong>${newEmail}</strong>.</p>
@@ -294,16 +287,13 @@ export const sendEmailChangeLink = async (
             </div>
         </div>
         `,
-  };
-  try {
-    await client.transactionalEmails.sendTransacEmail(sendSmtpEmail);
-    // await mailer.sendMail(mailOptions);
-    console.log(`Correo de cambio de email enviado a: ${currentEmail}`);
-    return true;
-  } catch (error) {
+  });
+  if (error) {
     console.error("Error al enviar correo de cambio de email:", error);
     throw new Error("Error al enviar correo de verificación");
   }
+  console.log(`Correo de cambio de email enviado a: ${currentEmail}`);
+  return true;
 };
 
 export const sendEmailChangeConfirmation = async (
@@ -342,11 +332,11 @@ export const sendEmailChangeConfirmation = async (
   //       </div>
   //       `,
   // };
-  const sendSmtpEmail = {
-    sender: { name: process.env.BREVO_FROM_NAME!, email: process.env.BREVO_FROM_EMAIL! },
-    to: [{ email: newEmail }],
+  const { error } = await resend.emails.send({
+    from: "ResguardYKeys <onboarding@resend.dev>",
+    to: [newEmail],
     subject: "Tu email ha sido actualizado",
-    htmlContent: `
+    html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
             <h2 style="color: #1DB954;">¡Cambio de email completado!</h2>
             <p>El email asociado a tu cuenta ha sido cambiado exitosamente de <strong>${oldEmail}</strong> a <strong>${newEmail}</strong>.</p>
@@ -366,12 +356,10 @@ export const sendEmailChangeConfirmation = async (
             </div>
         </div>
         `,
-  };
-  try {
-    await client.transactionalEmails.sendTransacEmail(sendSmtpEmail);
-    // await mailer.sendMail(mailOptions);
-    console.log(`Correo de confirmación enviado a: ${newEmail}`);
-  } catch (error) {
+  });
+  if (error) {
     console.error("Error al enviar correo de confirmación:", error);
+    return;
   }
+  console.log(`Correo de confirmación enviado a: ${newEmail}`);
 };
